@@ -17,3 +17,5 @@ Repozytorium wykorzystuje GitHub Actions i GitHub Pages. Workflow wdraża zawart
 
 ## Wersja wdrożeniowa
 Aplikacja z wersji 2.0 jest przechowywana w skompresowanym pakiecie tekstowym w `payload/`; strona główna pobiera siedem fragmentów, scala je i rozpakowuje lokalnie w przeglądarce.
+
+Deployment is managed by `.github/workflows/publish.yml` on pushes to `main`.
