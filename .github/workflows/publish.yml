@@ -3,6 +3,8 @@ on:
   push:
     branches: ["main"]
   workflow_dispatch:
+  schedule:
+    - cron: "17 3 * * 1"
 permissions:
   contents: read
   pages: write
@@ -16,9 +18,16 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
+    timeout-minutes: 35
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build current tram GTFS package from official ZTM data
+        run: python scripts/build_gtfs.py
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload site artifact

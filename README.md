@@ -1,21 +1,29 @@
-# Tramwajowa Metropolia
+# Tramwajowa Metropolia 2.4
 
-Przeglądarkowy symulator zarządzania operatorem tramwajowym. Projekt fanowski inspirowany grami ekonomiczno-transportowymi.
+## Automatyczna mapa i import GTFS
 
-## Uruchomienie
-Po publikacji otwórz stronę GitHub Pages. Aplikacja pobiera pakiet z katalogu `payload/` i uruchamia go w przeglądarce.
+Wersja 2.4 automatycznie pobiera pakiet sieci tramwajowej z serwera gry. Gracz nie musi ręcznie pobierać siedmiu archiwów ZIP ani wskazywać ich w importerze.
 
-## Publikacja
-Repozytorium wykorzystuje GitHub Actions i GitHub Pages. Workflow wdraża zawartość głównego katalogu po każdym pushu do gałęzi `main`.
+Podczas publikacji GitHub Actions pobiera aktualny zestaw z oficjalnego API CKAN ZTM, łączy archiwa i tworzy `gtfs/current.json.gz` oraz `gtfs/metadata.json`. Aplikacja przy pierwszym uruchomieniu pobiera dane i zapisuje je w IndexedDB. Przy kolejnych uruchomieniach sprawdza metadane. Pełny pakiet pobiera ponownie tylko wtedy, gdy jest dostępne nowsze wydanie albo użytkownik wymusi odświeżenie.
 
-## Dane i ograniczenia
-- Część stanu gry zapisywana jest w localStorage przeglądarki.
-- GTFS należy zaimportować z poziomu aplikacji. Zestaw GTFS nie jest dołączony do repozytorium.
-- GitHub Pages hostuje statyczną stronę. Nie ma backendu, kont graczy ani synchronizacji zapisów między urządzeniami.
-- Dane scenariuszy gracza i parametry ekonomiczne są danymi symulacji.
-- Projekt nie jest oficjalnym produktem ZTM, GZM ani Tramwajów Śląskich.
+## Źródło i licencja
 
-## Wersja wdrożeniowa
-Aplikacja z wersji 2.0 jest przechowywana w skompresowanym pakiecie tekstowym w `payload/`; strona główna pobiera siedem fragmentów, scala je i rozpakowuje lokalnie w przeglądarce.
+Źródło: Zarząd Transportu Metropolitalnego, Otwarta Platforma Danych GZM.  
+Zbiór: Rozkłady jazdy i lokalizacja przystanków (GTFS), wersja rozszerzona.  
+Licencja wskazana przez portal: Creative Commons Attribution (CC BY).
 
-Deployment is managed by `.github/workflows/publish.yml` on pushes to `main`.
+https://otwartedane.metropoliagzm.pl/dataset/rozklady-jazdy-i-lokalizacja-przystankow-gtfs-wersja-rozszerzona
+
+## Publikacja i aktualizacje
+
+Workflow `.github/workflows/publish.yml` buduje GTFS przy każdej publikacji oraz raz w tygodniu. Jeśli źródło nie odpowie lub zestaw jest niekompletny, workflow przerwie wdrożenie zamiast publikować pustą mapę.
+
+## Ograniczenia
+
+GTFS zawiera dane planowe: linie, przystanki, kursy, kalendarze i geometrię, jeśli została opublikowana. Nie potwierdza rzeczywistego wykonania kursów ani pozycji tramwajów na żywo. Dane są przechowywane lokalnie w przeglądarce. Nie synchronizują się między urządzeniami.
+
+Projekt jest nieoficjalnym symulatorem fanowskim. Nie jest produktem ZTM, GZM ani Tramwajów Śląskich. Parametry ekonomii i symulacji pasażerów pozostają elementami gry.
+
+## Uruchomienie lokalne
+
+Otwórz stronę przez lokalny serwer HTTP. Automatyczny pakiet GTFS jest tworzony przez `python scripts/build_gtfs.py`. Leaflet, kafelki OpenStreetMap i biblioteka JSZip są ładowane z usług zewnętrznych.
