@@ -69,16 +69,10 @@ def main():
         raise RuntimeError("Nie znaleziono plików schedule_ZTM_*.zip w aktualnym zestawie danych.")
     counts = {date: len(items) for date, items in groups.items()}
     print("Archiwa ZTM według dat: " + json.dumps(counts, ensure_ascii=False, sort_keys=True))
-    # Nowy zestaw może być publikowany etapami. Nie łącz części z różnych dat.
-    complete_dates = [date for date, items in groups.items() if len(items) == 7]
-    if not complete_dates:
-        raise RuntimeError("Nie znaleziono kompletnego siedmioczęściowego wydania GTFS ZTM.")
-    latest = max(complete_dates)
+    # ZTM może zmieniać liczbę archiwów między wydaniami. Nie mieszamy dat.
+    latest = max(groups)
     selected = sorted(groups[latest], key=lambda r: r.get("name", ""))
-    newest_available = max(groups)
-    if newest_available != latest:
-        print(f"Nowsze wydanie {newest_available} ma {counts[newest_available]} z 7 części. Używam kompletnego wydania {latest}.")
-    print(f"GTFS ZTM: kompletne wydanie {latest}, archiwa: {len(selected)}")
+    print(f"GTFS ZTM: wydanie {latest}, archiwa: {len(selected)}")
     merged = defaultdict(list)
     source_files = []
     for i, resource in enumerate(selected, 1):
@@ -90,8 +84,8 @@ def main():
     merged = {name: unique(rows) for name, rows in merged.items()}
     routes = [r for r in merged.get("routes.txt", []) if r.get("route_type") == "0"]
     route_ids = {r.get("route_id", "") for r in routes}
-    if not routes:
-        raise RuntimeError("W najnowszym GTFS nie znaleziono tras tramwajowych route_type=0.")
+    if len(routes) < 10:
+        raise RuntimeError(f"Zestaw zawiera tylko {len(routes)} linii tramwajowych. To wygląda na niepełny import.")
     trips = [t for t in merged.get("trips.txt", []) if t.get("route_id") in route_ids]
     trip_ids = {t.get("trip_id", "") for t in trips}
     stop_times = [s for s in merged.get("stop_times.txt", []) if s.get("trip_id") in trip_ids]
@@ -160,8 +154,8 @@ def main():
         "sourceAttribution": "Zarząd Transportu Metropolitalnego, Otwarta Platforma Danych GZM",
         "sourceLicense": "Creative Commons Attribution (CC BY)"
     }
-    if not payload["routes"] or not payload["stops"] or not payload["trips"] or not payload["stopTimes"]:
-        raise RuntimeError("Dane GTFS są niekompletne. Nie zapisuję pustego pakietu.")
+    if len(payload["stops"]) < 100 or len(payload["trips"]) < 1000 or len(payload["stopTimes"]) < 10000:
+        raise RuntimeError("Zestaw wygląda na niekompletny: " + str(len(payload["routes"])) + " linii, " + str(len(payload["stops"])) + " przystanków, " + str(len(payload["trips"])) + " kursów, " + str(len(payload["stopTimes"])) + " czasów przejazdu.")
     out_dir = Path("gtfs")
     out_dir.mkdir(parents=True, exist_ok=True)
     raw = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
