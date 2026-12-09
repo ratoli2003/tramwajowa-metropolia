@@ -59,19 +59,26 @@ def main():
     metadata = json.loads(fetch(API_URL).decode("utf-8"))
     if not metadata.get("success"):
         raise RuntimeError("Oficjalne API CKAN nie zwróciło poprawnych metadanych ZTM.")
-    candidates = []
+    groups = defaultdict(list)
     for resource in metadata["result"].get("resources", []):
         name = resource.get("name") or resource.get("url") or ""
         m = re.search(r"schedule_ZTM_(20\d{2}\.\d{2}\.\d{2})_.*\.zip$", name, re.I)
         if m and resource.get("url"):
-            candidates.append((m.group(1), resource))
-    if not candidates:
+            groups[m.group(1)].append(resource)
+    if not groups:
         raise RuntimeError("Nie znaleziono plików schedule_ZTM_*.zip w aktualnym zestawie danych.")
-    latest = max(date for date, _ in candidates)
-    selected = sorted((r for date, r in candidates if date == latest), key=lambda r: r.get("name", ""))
-    if len(selected) != 7:
-        raise RuntimeError(f"Wydanie {latest} zawiera {len(selected)} plików zamiast 7. Nie publikuję niepełnej mapy.")
-    print(f"GTFS ZTM: wydanie {latest}, archiwa: {len(selected)}")
+    counts = {date: len(items) for date, items in groups.items()}
+    print("Archiwa ZTM według dat: " + json.dumps(counts, ensure_ascii=False, sort_keys=True))
+    # Nowy zestaw może być publikowany etapami. Nie łącz części z różnych dat.
+    complete_dates = [date for date, items in groups.items() if len(items) == 7]
+    if not complete_dates:
+        raise RuntimeError("Nie znaleziono kompletnego siedmioczęściowego wydania GTFS ZTM.")
+    latest = max(complete_dates)
+    selected = sorted(groups[latest], key=lambda r: r.get("name", ""))
+    newest_available = max(groups)
+    if newest_available != latest:
+        print(f"Nowsze wydanie {newest_available} ma {counts[newest_available]} z 7 części. Używam kompletnego wydania {latest}.")
+    print(f"GTFS ZTM: kompletne wydanie {latest}, archiwa: {len(selected)}")
     merged = defaultdict(list)
     source_files = []
     for i, resource in enumerate(selected, 1):
@@ -149,6 +156,7 @@ def main():
         "calendarDates": [c for c in merged.get("calendar_dates.txt", []) if c.get("service_id") in service_ids],
         "sourceFiles": source_files, "importedAt": datetime.now(timezone.utc).isoformat(),
         "sourceDate": latest,
+        "latestAvailableDate": newest_available,
         "sourceAttribution": "Zarząd Transportu Metropolitalnego, Otwarta Platforma Danych GZM",
         "sourceLicense": "Creative Commons Attribution (CC BY)"
     }
@@ -162,7 +170,7 @@ def main():
             gz.write(raw)
     report = {
         "source": payload["sourceAttribution"], "license": payload["sourceLicense"],
-        "sourceDate": latest, "files": source_files,
+        "sourceDate": latest, "latestAvailableDate": newest_available, "files": source_files,
         "tramRoutes": len(imported_routes), "stops": len(stops), "trips": len(trips),
         "stopTimes": len(stop_times), "shapePoints": len(shapes),
         "payloadCompressedBytes": (out_dir / "current.json.gz").stat().st_size,
