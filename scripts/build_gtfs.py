@@ -71,6 +71,7 @@ def main():
     print("Archiwa ZTM według dat: " + json.dumps(counts, ensure_ascii=False, sort_keys=True))
     # ZTM może zmieniać liczbę archiwów między wydaniami. Nie mieszamy dat.
     latest = max(groups)
+    newest_available = latest
     selected = sorted(groups[latest], key=lambda r: r.get("name", ""))
     print(f"GTFS ZTM: wydanie {latest}, archiwa: {len(selected)}")
     merged = defaultdict(list)
